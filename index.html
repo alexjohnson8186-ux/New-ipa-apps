@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iOS Legacy App Store</title>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; padding: 16px; max-width: 600px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #1e293b; margin-bottom: 16px; }
+    header h1 { font-size: 20px; color: #38bdf8; }
+    .admin-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .app-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .app-info h3 { font-size: 16px; color: #fff; margin-bottom: 4px; }
+    .app-info p { font-size: 12px; color: #94a3b8; }
+    .price-tag { background: #0284c7; color: #fff; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; margin-top: 6px; }
+    .btn { background: #2563eb; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 13px; }
+    .btn-green { background: #10b981; }
+    .btn-red { background: #ef4444; }
+    .btn-gray { background: #475569; }
+    input, select { width: 100%; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
+    label { font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-box { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; }
+    .hidden { display: none; }
+    .badge-pub { color: #34d399; font-size: 11px; font-weight: bold; }
+    .badge-priv { color: #fbbf24; font-size: 11px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1> iOS 5/5c/6/6s Store</h1>
+      <p style="font-size:11px; color:#94a3b8;">Signed Apps • Instant Auto Payment</p>
+    </div>
+    <button class="admin-btn" onclick="openAdminLogin()">⚙️ Admin</button>
+  </header>
+
+  <!-- PUBLIC PANEL (Customer View) -->
+  <div id="publicSection">
+    <div id="appList"><p style="text-align:center; color:#94a3b8;">লোড হচ্ছে...</p></div>
+  </div>
+
+  <!-- ADMIN PANEL (Private View - PIN: 1234) -->
+  <div id="adminSection" class="hidden">
+    
+    <!-- 1. GitHub Storage Setup -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="color:#38bdf8; font-size:15px;">☁️ ১. GitHub Storage সেটআপ (একবার)</h3>
+        <button class="btn btn-gray" onclick="closeAdmin()">Back</button>
+      </div>
+      <input type="password" id="ghToken" placeholder="GitHub Personal Access Token (ghp_...)" />
+      <input type="text" id="ghRepo" placeholder="username/repo-name (যেমন: sakib/ios-apps)" />
+      <button class="btn" style="width:100%;" onclick="saveGitHubConfig()">💾 GitHub সেটিংস সেভ করুন</button>
+      <p id="ghStatus" style="font-size:11px; color:#34d399; margin-top:6px;"></p>
+    </div>
+
+    <!-- 2. Direct IPA Upload Form -->
+    <div class="card">
+      <h3 style="color:#38bdf8; font-size:15px; margin-bottom:10px;">📲 ২. নতুন .IPA অ্যাপ আপলোড করুন</h3>
+      <input type="text" id="appName" placeholder="অ্যাপের নাম (যেমন: YouTube Classic)" />
+      <input type="text" id="bundleId" placeholder="Bundle ID (যেমন: com.google.ios.youtube)" value="com.legacy.iosapp" />
+      <input type="text" id="appDesc" placeholder="বিবরণ (যেমন: iPhone 5/5c/6/6s সাপোর্টেড)" />
+      <input type="number" id="appPrice" placeholder="দাম (টাকায়, যেমন: 100)" />
+      
+      <label>ফোন থেকে Signed .IPA ফাইলটি সিলেক্ট করুন:</label>
+      <input type="file" id="ipaFileInput" accept=".ipa" />
+      
+      <select id="appStatus">
+        <option value="published">Published (সবার জন্য চালু)</option>
+        <option value="private">Private (হাইড করা থাকবে)</option>
+      </select>
+      
+      <button class="btn btn-green" id="uploadBtn" style="width:100%;" onclick="uploadIpaAndSave()">🚀 .IPA আপলোড ও পাবলিশ করুন</button>
+      <p id="uploadProgress" style="font-size:12px; color:#fbbf24; margin-top:8px;"></p>
+    </div>
+
+    <!-- 3. Manage Existing Apps -->
+    <div class="card">
+      <h4 style="margin-bottom:10px; color:#cbd5e1;">📋 সব অ্যাপ ম্যানেজ করুন (দাম ও Publish/Private)</h4>
+      <div id="adminAppList"></div>
+    </div>
+  </div>
+
+  <!-- Payment & Install Modal -->
+  <div id="payModal" class="modal hidden">
+    <div class="modal-box">
+      <h3 id="modalTitle" style="margin-bottom:6px; color:#38bdf8;">অ্যাপ পেমেন্ট</h3>
+      <p id="modalPriceText" style="font-size:13px; color:#e2e8f0; margin-bottom:10px;"></p>
+      <div style="background:#0f172a; padding:10px; border-radius:8px; font-size:12px; color:#cbd5e1; margin-bottom:12px;">
+        <p>১. বিকাশ/নগদ Send Money করুন: <strong style="color:#34d399;">01XXXXXXXXX</strong></p>
+        <p>২. নিচে আপনার <strong>Transaction ID (TrxID)</strong> দিয়ে ভেরিফাই করুন।</p>
+      </div>
+      <input type="text" id="trxInput" placeholder="TrxID লিখুন (যেমন: BGH78K9L2P)" />
+      <div id="payStatus" style="font-size:12px; margin-bottom:10px; color:#fbbf24;"></div>
+      <div id="verifyBtnBox" style="display:flex; gap:8px;">
+        <button class="btn btn-green" style="flex:1;" onclick="verifyPayment()">✅ পেমেন্ট চেক করুন</button>
+        <button class="btn btn-gray" onclick="closeModal()">বাতিল</button>
+      </div>
+      <div id="installBtnBox" class="hidden" style="margin-top:10px;">
+        <a id="installLink" href="#" class="btn" style="display:block; text-align:center; text-decoration:none; background:#10b981;">📲 এখনই iPhone-এ Install করুন</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAYYhSc9tQ6d_HZEhcadWX7Cfk0DxDv6Cg",
+      authDomain: "https://firebaseapp.com",
+      projectId: "web-app-57078",
+      storageBucket: "web-app-57078.firebasestorage.app",
+      messagingSenderId: "124436346896",
+      appId: "1:124436346896:web:e7559a8b54c6c9a548f295",
+      measurementId: "G-9PRJ3HY996"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const ADMIN_PIN = "1234";
+    let selectedApp = null;
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const t = localStorage.getItem("ios_gh_token");
+      const r = localStorage.getItem("ios_gh_repo");
+      if (t) document.getElementById("ghToken").value = t;
+      if (r) document.getElementById("ghRepo").value = r;
+      if (t && r) document.getElementById("ghStatus").textContent = "✅ GitHub সেটআপ করা আছে (" + r + ")";
+    });
+
+    function saveGitHubConfig() {
+      const t = document.getElementById("ghToken").value.trim();
+      const r = document.getElementById("ghRepo").value.trim();
+      if (!t || !r) return alert("⚠️ Token এবং username/repo-name দুটিই দিন!");
+      localStorage.setItem("ios_gh_token", t);
+      localStorage.setItem("ios_gh_repo", r);
+      document.getElementById("ghStatus").textContent = "✅ GitHub সেটিংস সেভ হয়েছে!";
+    }
+
+    async function pushToGitHub(repo, token, filePath, base64Content, commitMsg) {
+      const url = `https://github.com{repo}/contents/${filePath}`;
+      let sha = null;
+      const checkRes = await fetch(url, { headers: { Authorization: `token ${token}` } });
+      if (checkRes.ok) {
+        const existing = await checkRes.json();
+        sha = existing.sha;
+      }
+      const body = { message: commitMsg, content: base64Content };
+      if (sha) body.sha = sha;
+
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          Authorization: `token ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "GitHub আপলোড ব্যর্থ হয়েছে");
+      }
+      return await res.json();
+    }
+
+    async function uploadIpaAndSave() {
+      const token = localStorage.getItem("ios_gh_token");
+      const repo = localStorage.getItem("ios_gh_repo");
+      if (!token || !repo) return alert("⚠️ আগে উপরে ১ নম্বর বক্সে GitHub Token ও Repo সেভ করুন!");
+
+      const name = document.getElementById("appName").value.trim();
+      const bundleId = document.getElementById("bundleId").value.trim() || "com.legacy.iosapp";
+      const desc = document.getElementById("appDesc").value.trim();
+      const price = Number(document.getElementById("appPrice").value);
+      const status = document.getElementById("appStatus").value;
+      const fileInput = document.getElementById("ipaFileInput");
+      const progressEl = document.getElementById("uploadProgress");
+      const uploadBtn = document.getElementById("uploadBtn");
+
+      if (!name || !price || !fileInput.files.length) {
+        return alert("⚠️ অ্যাপের নাম, দাম এবং .IPA ফাইল সিলেক্ট করুন!");
+      }
+
+      const file = fileInput.files[0];
+      if (file.size > 45 * 1024 * 1024) {
+        return alert("⚠️ সরাসরি ব্রাউজার আপলোডের জন্য ফাইল সাইজ ৪৫ MB-এর নিচে হতে হবে।");
+      }
+
+      uploadBtn.disabled = true;
+      progressEl.style.color = "#fbbf24";
+      progressEl.textContent = "⏳ .IPA ফাইল প্রস্তুত করা হচ্ছে...";
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
